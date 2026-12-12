@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Clock, Bookmark, BookmarkCheck, Play } from "lucide-react"
+import { Clock, Bookmark, BookmarkCheck } from "lucide-react"
 import { useState } from "react"
 
 interface CompanionCardProps {
@@ -47,69 +47,47 @@ const CompanionCard = ({ id, name, topic, subject, duration, color, bookmarked }
   }
 
   return (
-    <Card className="group border-0 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-white/90 backdrop-blur-sm overflow-hidden h-[420px] w-full flex flex-col justify-between min-w-[260px] max-w-[340px]">
-      <div className="absolute inset-0 bg-gradient-to-br from-[#EFBCD5]/10 to-[#F9DC5C]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-
-      <CardContent className="relative p-6 flex flex-col h-full justify-between">
-        {/* Header with Subject Badge and Bookmark */}
-        <div className="flex justify-between items-start">
-          <Badge className="text-white border-0 font-medium" style={{ backgroundColor: color }}>
-            {subject}
-          </Badge>
+    <Card className="flex h-full w-full flex-col border-ink/10 py-0 shadow-sm transition-shadow hover:shadow-md">
+      <CardContent className="flex h-full flex-col p-5">
+        <div className="flex items-start justify-between">
+          <div
+            className="flex size-14 items-center justify-center rounded-2xl"
+            style={{ backgroundColor: color }}
+          >
+            <Image src={`/icons/${subject}.svg`} alt="" width={28} height={28} />
+          </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={handleBookmark}
             disabled={isBookmarking}
-            className="h-8 w-8 p-0 hover:bg-[#EFBCD5]/20 transition-colors duration-200"
+            aria-pressed={isBookmarked}
+            aria-label={isBookmarked ? `Remove bookmark from ${name}` : `Bookmark ${name}`}
+            className="hover:bg-blush/25"
           >
             {isBookmarked ? (
-              <BookmarkCheck className="w-4 h-4 text-[#E84855]" />
+              <BookmarkCheck className="size-5 text-coral" />
             ) : (
-              <Bookmark className="w-4 h-4 text-[#403F4C]/60 hover:text-[#E84855]" />
+              <Bookmark className="size-5 text-ink/75" />
             )}
           </Button>
         </div>
 
-        {/* Subject Icon */}
-        <div className="flex justify-center py-4">
-          <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
-            style={{ backgroundColor: color }}
-          >
-            <Image
-              src={`/icons/${subject}.svg`}
-              alt={subject}
-              width={32}
-              height={32}
-              className="filter brightness-0 invert"
-            />
-          </div>
+        <h3 className="mt-4 line-clamp-2 text-xl font-bold text-ink">{name}</h3>
+        <p className="mt-1 line-clamp-2 text-ink/75">{topic}</p>
+
+        <div className="mt-auto flex items-center justify-between pt-5 pb-4 text-sm text-ink/75">
+          <Badge className="border-0 text-ink capitalize" style={{ backgroundColor: color }}>
+            {subject}
+          </Badge>
+          <span className="flex items-center gap-1.5">
+            <Clock className="size-4" />
+            {duration} min
+          </span>
         </div>
 
-        {/* Content */}
-        <div className="space-y-3 text-center flex-1 flex flex-col justify-center">
-          <h3 className="text-xl font-bold text-[#403F4C] line-clamp-2 group-hover:text-[#E84855] transition-colors duration-200">
-            {name}
-          </h3>
-          <p className="text-[#403F4C]/70 text-sm line-clamp-2 leading-relaxed">{topic}</p>
-        </div>
-
-        {/* Duration */}
-        <div className="flex items-center justify-center gap-2 text-[#403F4C]/60 mt-2">
-          <Clock className="w-4 h-4" />
-          <span className="text-sm font-medium">{duration} minutes</span>
-        </div>
-
-        {/* Launch Button */}
-        <Button
-          asChild
-          className="w-full bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold py-3 shadow-lg hover:shadow-xl transition-all duration-200 group/button mt-4"
-        >
-          <Link href={`/companions/${id}`}>
-            <Play className="w-4 h-4 mr-2 group-hover/button:scale-110 transition-transform duration-200" />
-            Launch Lesson
-          </Link>
+        <Button asChild className="w-full bg-coral font-semibold text-white hover:bg-coral-dark">
+          <Link href={`/companions/${id}`}>Open lesson</Link>
         </Button>
       </CardContent>
     </Card>

@@ -17,7 +17,7 @@ LearnAI is a modern, full-stack AI-powered learning platform built with Next.js,
 
 ## Tech Stack
 
-- **Frontend:** Next.js 15, React 19, Tailwind CSS 4, Lucide Icons
+- **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Lucide Icons
 - **Backend:** Supabase (Postgres), Server Actions
 - **AI Providers:** OpenAI, Gemini (Google Generative AI)
 - **Voice:** Vapi SDK
@@ -32,7 +32,7 @@ LearnAI is a modern, full-stack AI-powered learning platform built with Next.js,
    cd saas-lms
    ```
 
-2. **Install dependencies:**
+2. **Install dependencies** (needs Node.js 22.12 or later):
    ```sh
    npm install
    # or
@@ -42,7 +42,13 @@ LearnAI is a modern, full-stack AI-powered learning platform built with Next.js,
 3. **Configure environment variables:**
    - Copy `.env.example` to `.env.local` and fill in your Supabase, Clerk, Vapi, and AI provider keys.
 
-4. **Run the development server:**
+4. **Set up the database:** in the Supabase SQL Editor, run the files in `supabase/migrations/` in order.
+
+5. **Connect the services:**
+   - Turn on Clerk as a third-party sign-in provider in Supabase (Authentication > Third-Party Auth), so the database knows who is signed in.
+   - In Clerk Billing, create the plans. The app looks for a plan called `pro_companion` (no limit) and the features `3_companion_limit` and `10_companion_limit`.
+
+6. **Run the development server:**
    ```sh
    npm run dev
    # or
@@ -50,18 +56,27 @@ LearnAI is a modern, full-stack AI-powered learning platform built with Next.js,
    ```
    Open [http://localhost:3000](http://localhost:3000) to view the app.
 
+## Checks
+
+```sh
+npm test           # unit tests
+npm run typecheck  # TypeScript
+npm run lint       # ESLint
+```
+
 ## Folder Structure
 
 - `app/` – Next.js app directory (pages, layouts, API routes)
 - `components/` – Reusable UI components (cards, modals, navbar, etc.)
 - `lib/` – Utility functions, API clients, and server actions
 - `constants/` – Static data (subject colors, etc.)
+- `supabase/migrations/` – Database tables and access rules
 - `public/` – Static assets (icons, images)
 - `types/` – TypeScript type definitions
 
 ## Customization & Extensibility
 
-- **Add new AI models:** Easily switch or add new AI providers in `lib/actions/ai.actions.ts`.
+- **Change AI models:** Model names are in `constants/ai-models.ts`. Providers retire models regularly, so check there first if AI features stop working.
 - **UI Components:** All UI is built with reusable, accessible components and Tailwind CSS.
 - **Database:** Extend the Supabase schema for new features (e.g., achievements, progress tracking).
 

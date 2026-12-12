@@ -1,54 +1,41 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select"
 import { subjects } from "@/constants"
-import { useRouter, useSearchParams } from "next/navigation"
-import { formUrlQuery, removeKeysFromUrlQuery } from "@jsmastery/utils"
+import { searchUrl } from "@/lib/search"
+import { cn } from "@/lib/utils"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Filter } from "lucide-react"
 
 const SubjectFilter = () => {
+  const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const query = searchParams.get("subject") || ""
+  const subject = searchParams.get("subject") ?? ""
 
-  const [subject, setSubject] = useState(query)
-
-  useEffect(() => {
-    let newUrl = ""
-    if (subject === "all" || subject === "") {
-      newUrl = removeKeysFromUrlQuery({
-        params: searchParams.toString(),
-        keysToRemove: ["subject"],
-      })
-    } else {
-      newUrl = formUrlQuery({
-        params: searchParams.toString(),
-        key: "subject",
-        value: subject,
-      })
-    }
-    router.push(newUrl, { scroll: false })
-  }, [subject, router, searchParams])
+  const handleChange = (value: string) => {
+    const url = searchUrl(pathname, searchParams.toString(), "subject", value === "all" ? "" : value)
+    if (url) router.push(url, { scroll: false })
+  }
 
   return (
-    <div className="relative min-w-[180px]">
-      <Select onValueChange={setSubject} value={subject}>
-        <SelectTrigger className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C] capitalize h-12">
+    <div className="w-full sm:w-auto">
+      <Select onValueChange={handleChange} value={subject}>
+        <SelectTrigger aria-label="Filter by subject" className={cn("w-full min-w-40 data-[size=default]:h-12 border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink h-12", subject && "capitalize")}>
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-[#403F4C]/60" />
-            <SelectValue placeholder="Filter by subject" />
+            <Filter className="w-4 h-4 text-ink/75" />
+            <SelectValue placeholder="All subjects" />
           </div>
         </SelectTrigger>
-        <SelectContent className="bg-white border-[#EFBCD5]/30">
-          <SelectItem value="all" className="hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C] font-medium">
-            All Subjects
+        <SelectContent className="bg-white border-blush/30">
+          <SelectItem value="all" className="hover:bg-blush/10 focus:bg-blush/20 text-ink font-medium">
+            All subjects
           </SelectItem>
           {subjects.map((subject) => (
             <SelectItem
               key={subject}
               value={subject}
-              className="capitalize hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+              className="capitalize hover:bg-blush/10 focus:bg-blush/20 text-ink"
             >
               {subject}
             </SelectItem>

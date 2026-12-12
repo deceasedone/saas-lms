@@ -7,7 +7,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Crown, Sparkles } from "lucide-react"
+import { Crown } from "lucide-react"
 
 const NewCompanion = async () => {
   const { userId } = await auth()
@@ -16,37 +16,19 @@ const NewCompanion = async () => {
   const canCreateCompanion = await newCompanionPermissions()
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-white via-[#EFBCD5]/5 to-[#F9DC5C]/5 p-6">
-      <div className="max-w-4xl mx-auto">
+    <main className="min-h-screen bg-white p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-3xl">
         {canCreateCompanion ? (
           <div className="space-y-8">
-            {/* Header */}
-            <div className="text-center space-y-4">
-              <div className="flex items-center justify-center gap-3">
-                <div className="w-16 h-16 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-2xl flex items-center justify-center">
-                  <Plus className="w-8 h-8 text-white" />
-                </div>
-                <div className="text-left">
-                  <h1 className="text-4xl font-bold text-[#403F4C]">Companion Builder</h1>
-                  <p className="text-[#403F4C]/70 text-lg">Create your personalized AI tutor</p>
-                </div>
-              </div>
-              <Badge className="bg-[#F9DC5C] text-[#403F4C] hover:bg-[#F9DC5C]/90 border-0">
-                <Sparkles className="w-4 h-4 mr-1" />
-                AI-Powered Creation
-              </Badge>
+            <div>
+              <h1 className="text-3xl font-bold text-ink sm:text-4xl">Build a companion</h1>
+              <p className="mt-1 text-ink/75">Choose what your tutor teaches and how they sound.</p>
             </div>
-
-            {/* Form Container */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-8">
-                <CompanionForm />
-              </CardContent>
-            </Card>
+            <CompanionForm />
           </div>
         ) : (
           <div className="flex items-center justify-center min-h-[70vh]">
-            <Card className="max-w-lg w-full border-0 shadow-2xl bg-white/90 backdrop-blur-sm">
+            <Card className="max-w-lg w-full border-ink/10 shadow-sm">
               <CardContent className="p-8 text-center space-y-6">
                 <div className="relative">
                   <Image
@@ -57,7 +39,7 @@ const NewCompanion = async () => {
                     className="mx-auto"
                   />
                   <div className="absolute -top-2 -right-2">
-                    <Badge className="bg-gradient-to-r from-[#E84855] to-[#F9DC5C] text-white border-0">
+                    <Badge className="bg-sun text-ink border-0">
                       <Crown className="w-4 h-4 mr-1" />
                       Upgrade Required
                     </Badge>
@@ -65,9 +47,9 @@ const NewCompanion = async () => {
                 </div>
 
                 <div className="space-y-3">
-                  <h1 className="text-3xl font-bold text-[#403F4C]">You've Reached Your Limit</h1>
-                  <p className="text-[#403F4C]/70 leading-relaxed">
-                    You've reached your companion limit. Upgrade to create more companions and unlock premium features.
+                  <h1 className="text-3xl font-bold text-ink">You&apos;ve Reached Your Limit</h1>
+                  <p className="text-ink/75 leading-relaxed">
+                    You&apos;ve reached your companion limit. Upgrade to create more companions and unlock premium features.
                   </p>
                 </div>
 
@@ -75,7 +57,7 @@ const NewCompanion = async () => {
                   <Button
                     asChild
                     size="lg"
-                    className="w-full bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold py-6"
+                    className="w-full bg-coral hover:bg-coral-dark text-white font-semibold py-6"
                   >
                     <Link href="/subscription">
                       <Crown className="w-5 h-5 mr-2" />
@@ -87,7 +69,7 @@ const NewCompanion = async () => {
                     asChild
                     variant="outline"
                     size="lg"
-                    className="w-full border-[#3185FC] text-[#3185FC] hover:bg-[#3185FC] hover:text-white"
+                    className="w-full border-ocean text-ocean hover:bg-ocean hover:text-white"
                   >
                     <Link href="/companions">Browse Companions</Link>
                   </Button>

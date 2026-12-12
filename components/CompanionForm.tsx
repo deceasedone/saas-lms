@@ -2,33 +2,28 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { z } from "zod"
+import type { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { subjects } from "@/constants"
 import { Textarea } from "@/components/ui/textarea"
 import { createCompanion } from "@/lib/actions/companion.actions"
-import { redirect } from "next/navigation"
+import { companionSchema } from "@/lib/validation"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Loader2, Sparkles, User, Clock, Mic, Palette } from "lucide-react"
 
-const formSchema = z.object({
-  name: z.string().min(1, { message: "Companion name is required." }),
-  subject: z.string().min(1, { message: "Subject is required." }),
-  topic: z.string().min(1, { message: "Topic is required." }),
-  voice: z.string().min(1, { message: "Voice is required." }),
-  style: z.string().min(1, { message: "Style is required." }),
-  duration: z.coerce.number().min(1, { message: "Duration is required." }),
-})
-
 const CompanionForm = () => {
+  const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof companionSchema>>({
+    resolver: zodResolver(companionSchema),
     defaultValues: {
       name: "",
       subject: "",
@@ -39,22 +34,23 @@ const CompanionForm = () => {
     },
   })
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof companionSchema>) => {
     setIsSubmitting(true)
+    setSubmitError(null)
     try {
-      const companion = await createCompanion(values)
+      const result = await createCompanion(values)
 
-      if (companion) {
-        redirect(`/companions/${companion.id}`)
-      } else {
-        console.log("Failed to create a companion")
-        redirect("/")
+      if (result.ok) {
+        // Keep the button disabled while the new page loads.
+        router.push(`/companions/${result.id}`)
+        return
       }
+      setSubmitError(result.error)
     } catch (error) {
       console.error("Error creating companion:", error)
-    } finally {
-      setIsSubmitting(false)
+      setSubmitError("We couldn't create your companion. Please try again.")
     }
+    setIsSubmitting(false)
   }
 
   return (
@@ -62,13 +58,13 @@ const CompanionForm = () => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           {/* Basic Information Section */}
-          <Card className="border border-[#EFBCD5]/30 bg-white/80 backdrop-blur-sm">
+          <Card className="border-ink/10 py-0 shadow-none">
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-lg flex items-center justify-center">
-                  <User className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 shrink-0 bg-blush/40 rounded-lg flex items-center justify-center">
+                  <User className="w-4 h-4 text-ink" />
                 </div>
-                <h3 className="text-xl font-semibold text-[#403F4C]">Basic Information</h3>
+                <h3 className="text-xl font-semibold text-ink">Basic Information</h3>
               </div>
 
               <FormField
@@ -76,18 +72,18 @@ const CompanionForm = () => {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#403F4C] font-medium">Companion Name</FormLabel>
+                    <FormLabel className="text-ink font-medium">Companion Name</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter a friendly name for your AI tutor"
                         {...field}
-                        className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C] placeholder:text-[#403F4C]/50"
+                        className="border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink placeholder:text-ink/75"
                       />
                     </FormControl>
-                    <FormDescription className="text-[#403F4C]/60">
-                      Choose a memorable name that reflects your companion's personality
+                    <FormDescription className="text-ink/75">
+                      Choose a memorable name that reflects your companion&apos;s personality
                     </FormDescription>
-                    <FormMessage className="text-[#E84855]" />
+                    <FormMessage className="text-coral" />
                   </FormItem>
                 )}
               />
@@ -97,18 +93,18 @@ const CompanionForm = () => {
                 name="subject"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#403F4C] font-medium">Subject</FormLabel>
+                    <FormLabel className="text-ink font-medium">Subject</FormLabel>
                     <FormControl>
                       <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                        <SelectTrigger className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C] capitalize">
+                        <SelectTrigger className={cn("w-full border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink", field.value && "capitalize")}>
                           <SelectValue placeholder="Select the subject area" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white border-[#EFBCD5]/30">
+                        <SelectContent className="bg-white border-blush/30">
                           {subjects.map((subject) => (
                             <SelectItem
                               value={subject}
                               key={subject}
-                              className="capitalize hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+                              className="capitalize hover:bg-blush/10 focus:bg-blush/20 text-ink"
                             >
                               {subject}
                             </SelectItem>
@@ -116,10 +112,10 @@ const CompanionForm = () => {
                         </SelectContent>
                       </Select>
                     </FormControl>
-                    <FormDescription className="text-[#403F4C]/60">
+                    <FormDescription className="text-ink/75">
                       Select the primary subject your companion will teach
                     </FormDescription>
-                    <FormMessage className="text-[#E84855]" />
+                    <FormMessage className="text-coral" />
                   </FormItem>
                 )}
               />
@@ -129,18 +125,18 @@ const CompanionForm = () => {
                 name="topic"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#403F4C] font-medium">Learning Focus</FormLabel>
+                    <FormLabel className="text-ink font-medium">Learning Focus</FormLabel>
                     <FormControl>
                       <Textarea
                         placeholder="e.g., Derivatives & Integrals, Photosynthesis, World War II..."
                         {...field}
-                        className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C] placeholder:text-[#403F4C]/50 min-h-[100px]"
+                        className="border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink placeholder:text-ink/75 min-h-[100px]"
                       />
                     </FormControl>
-                    <FormDescription className="text-[#403F4C]/60">
+                    <FormDescription className="text-ink/75">
                       Describe the specific topics or concepts your companion should help with
                     </FormDescription>
-                    <FormMessage className="text-[#E84855]" />
+                    <FormMessage className="text-coral" />
                   </FormItem>
                 )}
               />
@@ -148,13 +144,13 @@ const CompanionForm = () => {
           </Card>
 
           {/* Personality & Voice Section */}
-          <Card className="border border-[#EFBCD5]/30 bg-white/80 backdrop-blur-sm">
+          <Card className="border-ink/10 py-0 shadow-none">
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-[#3185FC] to-[#EFBCD5] rounded-lg flex items-center justify-center">
-                  <Palette className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 shrink-0 bg-blush/40 rounded-lg flex items-center justify-center">
+                  <Palette className="w-4 h-4 text-ink" />
                 </div>
-                <h3 className="text-xl font-semibold text-[#403F4C]">Personality & Voice</h3>
+                <h3 className="text-xl font-semibold text-ink">Personality & Voice</h3>
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
@@ -163,32 +159,32 @@ const CompanionForm = () => {
                   name="voice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[#403F4C] font-medium flex items-center gap-2">
+                      <FormLabel className="text-ink font-medium flex items-center gap-2">
                         <Mic className="w-4 h-4" />
                         Voice Type
                       </FormLabel>
                       <FormControl>
                         <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                          <SelectTrigger className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C]">
+                          <SelectTrigger className="w-full border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink">
                             <SelectValue placeholder="Select voice preference" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white border-[#EFBCD5]/30">
+                          <SelectContent className="bg-white border-blush/30">
                             <SelectItem
                               value="male"
-                              className="hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+                              className="hover:bg-blush/10 focus:bg-blush/20 text-ink"
                             >
                               Male Voice
                             </SelectItem>
                             <SelectItem
                               value="female"
-                              className="hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+                              className="hover:bg-blush/10 focus:bg-blush/20 text-ink"
                             >
                               Female Voice
                             </SelectItem>
                           </SelectContent>
                         </Select>
                       </FormControl>
-                      <FormMessage className="text-[#E84855]" />
+                      <FormMessage className="text-coral" />
                     </FormItem>
                   )}
                 />
@@ -198,32 +194,32 @@ const CompanionForm = () => {
                   name="style"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[#403F4C] font-medium flex items-center gap-2">
+                      <FormLabel className="text-ink font-medium flex items-center gap-2">
                         <Sparkles className="w-4 h-4" />
                         Teaching Style
                       </FormLabel>
                       <FormControl>
                         <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
-                          <SelectTrigger className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C]">
+                          <SelectTrigger className="w-full border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink">
                             <SelectValue placeholder="Select teaching approach" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white border-[#EFBCD5]/30">
+                          <SelectContent className="bg-white border-blush/30">
                             <SelectItem
                               value="formal"
-                              className="hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+                              className="hover:bg-blush/10 focus:bg-blush/20 text-ink"
                             >
                               Formal & Academic
                             </SelectItem>
                             <SelectItem
                               value="casual"
-                              className="hover:bg-[#EFBCD5]/10 focus:bg-[#EFBCD5]/20 text-[#403F4C]"
+                              className="hover:bg-blush/10 focus:bg-blush/20 text-ink"
                             >
                               Casual & Friendly
                             </SelectItem>
                           </SelectContent>
                         </Select>
                       </FormControl>
-                      <FormMessage className="text-[#E84855]" />
+                      <FormMessage className="text-coral" />
                     </FormItem>
                   )}
                 />
@@ -232,13 +228,13 @@ const CompanionForm = () => {
           </Card>
 
           {/* Session Settings Section */}
-          <Card className="border border-[#EFBCD5]/30 bg-white/80 backdrop-blur-sm">
+          <Card className="border-ink/10 py-0 shadow-none">
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-[#F9DC5C] to-[#E84855] rounded-lg flex items-center justify-center">
-                  <Clock className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 shrink-0 bg-blush/40 rounded-lg flex items-center justify-center">
+                  <Clock className="w-4 h-4 text-ink" />
                 </div>
-                <h3 className="text-xl font-semibold text-[#403F4C]">Session Settings</h3>
+                <h3 className="text-xl font-semibold text-ink">Session Settings</h3>
               </div>
 
               <FormField
@@ -246,45 +242,51 @@ const CompanionForm = () => {
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#403F4C] font-medium">Estimated Session Duration</FormLabel>
+                    <FormLabel className="text-ink font-medium">Estimated Session Duration</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
                           type="number"
                           placeholder="15"
                           {...field}
-                          className="border-[#EFBCD5]/50 focus:border-[#3185FC] focus:ring-[#3185FC]/20 bg-white/90 text-[#403F4C] pr-16"
+                          className="border-blush/50 focus:border-ocean focus:ring-ocean/20 bg-white/90 text-ink pr-16"
                         />
-                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#403F4C]/60 text-sm">
+                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-ink/75 text-sm">
                           minutes
                         </div>
                       </div>
                     </FormControl>
-                    <FormDescription className="text-[#403F4C]/60">
+                    <FormDescription className="text-ink/75">
                       Recommended duration for effective learning sessions (5-60 minutes)
                     </FormDescription>
-                    <FormMessage className="text-[#E84855]" />
+                    <FormMessage className="text-coral" />
                   </FormItem>
                 )}
               />
             </CardContent>
           </Card>
 
+          {submitError && (
+            <p role="alert" className="text-center font-medium text-coral">
+              {submitError}
+            </p>
+          )}
+
           {/* Submit Button */}
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold py-6 text-lg shadow-lg hover:shadow-xl transition-all duration-200"
+            className="w-full bg-coral hover:bg-coral-dark text-white font-semibold py-6 text-lg transition-all duration-200"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Creating Your Companion...
+                Building your companion
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
-                Build Your AI Companion
+                Build companion
               </>
             )}
           </Button>
