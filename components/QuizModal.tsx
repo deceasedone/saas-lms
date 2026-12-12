@@ -7,12 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { HelpCircle, CheckCircle, XCircle, RefreshCw, ArrowRight, ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-interface QuizQuestion {
-  question: string
-  options: string[]
-  correctAnswer: number
-}
+import { scoreQuiz, shuffleQuiz, type QuizQuestion } from "@/lib/quiz"
 
 interface QuizModalProps {
   quiz: QuizQuestion[]
@@ -49,40 +44,28 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
   }
 
   const handleRestartQuiz = () => {
-    // Shuffle questions
-    const newShuffledQuiz = [...quiz].sort(() => Math.random() - 0.5)
-    setShuffledQuiz(newShuffledQuiz)
+    setShuffledQuiz(shuffleQuiz(quiz))
     setCurrentQuestion(0)
     setSelectedAnswers(Array(quiz.length).fill(-1))
     setShowResults(false)
   }
 
-  const calculateScore = () => {
-    let correctCount = 0
-    for (let i = 0; i < quiz.length; i++) {
-      if (selectedAnswers[i] === quiz[i].correctAnswer) {
-        correctCount++
-      }
-    }
-    return correctCount
-  }
-
-  const score = calculateScore()
+  const score = scoreQuiz(shuffledQuiz, selectedAnswers)
   const scorePercentage = Math.round((score / quiz.length) * 100)
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col bg-white p-0 border-0 shadow-2xl">
-        <DialogHeader className="p-6 border-b border-[#EFBCD5]/30 sticky top-0 bg-white z-10">
-          <div className="flex items-center justify-between">
+        <DialogHeader className="p-6 border-b border-blush/30 sticky top-0 bg-white z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 bg-coral rounded-lg flex items-center justify-center">
                 <HelpCircle className="w-5 h-5 text-white" />
               </div>
-              <DialogTitle className="text-2xl font-bold text-[#403F4C]">Practice Quiz</DialogTitle>
+              <DialogTitle className="text-2xl font-bold text-ink">Practice Quiz</DialogTitle>
             </div>
             <div className="flex items-center gap-2">
-              <Badge className="bg-[#E84855] text-white border-0">{quiz.length} Questions</Badge>
+              <Badge className="bg-coral text-white border-0">{quiz.length} Questions</Badge>
               {showResults && (
                 <Badge
                   className={cn(
@@ -99,13 +82,13 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
               )}
             </div>
           </div>
-          <div className="text-[#403F4C]/70 mt-1">{topic}</div>
+          <div className="text-ink/75 mt-1">{topic}</div>
 
           {/* Progress Bar */}
           {!showResults && (
-            <div className="mt-4 w-full bg-[#EFBCD5]/20 rounded-full h-2.5">
+            <div className="mt-4 w-full bg-blush/20 rounded-full h-2.5">
               <div
-                className="bg-gradient-to-r from-[#E84855] to-[#F9DC5C] h-2.5 rounded-full transition-all duration-300"
+                className="bg-coral h-2.5 rounded-full transition-all duration-300"
                 style={{ width: `${((currentQuestion + 1) / quiz.length) * 100}%` }}
               ></div>
             </div>
@@ -136,21 +119,21 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                     {scorePercentage}%
                   </span>
                 </div>
-                <h3 className="text-2xl font-bold text-[#403F4C] mt-4">
+                <h3 className="text-2xl font-bold text-ink mt-4">
                   {scorePercentage >= 70
                     ? "Great job! 🎉"
                     : scorePercentage >= 40
                       ? "Good effort! 👍"
                       : "Keep practicing! 💪"}
                 </h3>
-                <p className="text-[#403F4C]/70 mt-2">
+                <p className="text-ink/75 mt-2">
                   You answered {score} out of {quiz.length} questions correctly.
                 </p>
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-xl font-semibold text-[#403F4C]">Review Your Answers</h4>
-                {quiz.map((question, index) => (
+                <h4 className="text-xl font-semibold text-ink">Review Your Answers</h4>
+                {shuffledQuiz.map((question, index) => (
                   <Card
                     key={index}
                     className={cn(
@@ -170,7 +153,7 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                           )}
                         </div>
                         <div className="space-y-2">
-                          <p className="font-medium text-[#403F4C]">
+                          <p className="font-medium text-ink">
                             {index + 1}. {question.question}
                           </p>
                           <div className="space-y-1">
@@ -183,7 +166,7 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                                     ? "bg-green-200 text-green-800"
                                     : optionIndex === selectedAnswers[index]
                                       ? "bg-red-200 text-red-800"
-                                      : "bg-gray-100 text-[#403F4C]/70",
+                                      : "bg-gray-100 text-ink/75",
                                 )}
                               >
                                 {option}
@@ -199,23 +182,25 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
             </div>
           ) : (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <Badge className="bg-[#F9DC5C] text-[#403F4C] border-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Badge className="bg-sun text-ink border-0">
                   Question {currentQuestion + 1} of {quiz.length}
                 </Badge>
               </div>
 
-              <h3 className="text-xl font-semibold text-[#403F4C]">{shuffledQuiz[currentQuestion].question}</h3>
+              <h3 className="text-xl font-semibold text-ink">{shuffledQuiz[currentQuestion].question}</h3>
 
               <div className="space-y-3">
                 {shuffledQuiz[currentQuestion].options.map((option, optionIndex) => (
-                  <div
+                  <button
+                    type="button"
                     key={optionIndex}
+                    aria-pressed={selectedAnswers[currentQuestion] === optionIndex}
                     className={cn(
-                      "p-4 rounded-lg border cursor-pointer transition-all duration-200",
+                      "w-full p-4 rounded-lg border cursor-pointer text-left transition-all duration-200",
                       selectedAnswers[currentQuestion] === optionIndex
-                        ? "border-[#3185FC] bg-[#3185FC]/10"
-                        : "border-[#EFBCD5]/50 hover:border-[#3185FC]/50 hover:bg-[#EFBCD5]/5",
+                        ? "border-ocean bg-ocean/10"
+                        : "border-blush/50 hover:border-ocean/50 hover:bg-blush/5",
                     )}
                     onClick={() => handleSelectAnswer(optionIndex)}
                   >
@@ -224,15 +209,15 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                         className={cn(
                           "w-6 h-6 rounded-full flex items-center justify-center text-sm font-medium",
                           selectedAnswers[currentQuestion] === optionIndex
-                            ? "bg-[#3185FC] text-white"
-                            : "bg-[#EFBCD5]/30 text-[#403F4C]",
+                            ? "bg-ocean text-white"
+                            : "bg-blush/30 text-ink",
                         )}
                       >
                         {String.fromCharCode(65 + optionIndex)}
                       </div>
-                      <span className="text-[#403F4C]">{option}</span>
+                      <span className="text-ink">{option}</span>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -240,8 +225,8 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
         </div>
 
         {/* Actions Footer */}
-        <div className="p-6 border-t border-[#EFBCD5]/30 sticky bottom-0 bg-white z-10">
-          <div className="flex justify-between items-center">
+        <div className="p-4 sm:p-6 border-t border-blush/30 sticky bottom-0 bg-white z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {showResults ? (
               <>
                 <Button variant="outline" onClick={onClose}>
@@ -249,7 +234,7 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                 </Button>
                 <Button
                   onClick={handleRestartQuiz}
-                  className="bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold"
+                  className="bg-coral hover:bg-coral-dark text-white font-semibold"
                 >
                   <RefreshCw className="w-4 h-4 mr-2" />
                   Try Again
@@ -261,7 +246,7 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                   variant="outline"
                   onClick={handlePreviousQuestion}
                   disabled={currentQuestion === 0}
-                  className="border-[#EFBCD5]/50 text-[#403F4C]"
+                  className="border-blush/50 text-ink"
                 >
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Previous
@@ -269,7 +254,7 @@ const QuizModal = ({ quiz, topic, onClose }: QuizModalProps) => {
                 <Button
                   onClick={handleNextQuestion}
                   disabled={selectedAnswers[currentQuestion] === -1}
-                  className="bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold"
+                  className="bg-coral hover:bg-coral-dark text-white font-semibold"
                 >
                   {currentQuestion === quiz.length - 1 ? "Finish Quiz" : "Next Question"}
                   <ArrowRight className="w-4 h-4 ml-2" />

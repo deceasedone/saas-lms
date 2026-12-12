@@ -6,35 +6,25 @@ import { Brain } from "lucide-react"
 
 const Navbar = () => {
   return (
-    <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-[#EFBCD5]/30 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <div className="w-10 h-10 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-lg flex items-center justify-center">
-              <Brain className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold text-[#403F4C]">LearnAI</span>
-          </Link>
-
-          <div className="flex items-center gap-8">
-            <NavItems />
-            <SignedOut>
-              <SignInButton>
-                <Button className="bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold">
-                  Sign In
-                </Button>
-              </SignInButton>
-            </SignedOut>
-            <SignedIn>
-              <UserButton
-                appearance={{
-                  elements: {
-                    avatarBox: "w-10 h-10 border-2 border-[#EFBCD5]",
-                  },
-                }}
-              />
-            </SignedIn>
+    <nav className="sticky top-0 z-50 border-b border-ink/10 bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+        <Link href="/" aria-label="LearnAI" className="flex shrink-0 items-center gap-2.5">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-gradient-to-r from-coral to-sun">
+            <Brain className="size-5 text-white" />
           </div>
+          <span className="text-xl font-bold text-ink max-sm:hidden">LearnAI</span>
+        </Link>
+
+        <div className="flex items-center gap-2 md:gap-5">
+          <NavItems />
+          <SignedOut>
+            <SignInButton>
+              <Button className="bg-coral font-semibold text-white hover:bg-coral-dark">Sign in</Button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
+            <UserButton appearance={{ elements: { avatarBox: "w-9 h-9" } }} />
+          </SignedIn>
         </div>
       </div>
     </nav>

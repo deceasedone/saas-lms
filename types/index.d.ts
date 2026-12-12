@@ -5,26 +5,16 @@
 //   accountId: string;
 // };
 
-enum Subject {
-  maths = "maths",
-  language = "language",
-  science = "science",
-  history = "history",
-  coding = "coding",
-  geography = "geography",
-  economics = "economics",
-  finance = "finance",
-  business = "business",
-}
-
-type Companion = Models.DocumentList<Models.Document> & {
-  $id: string;
+interface Companion {
+  id: string;
   name: string;
-  subject: Subject;
+  subject: string;
   topic: string;
+  voice: string;
+  style: string;
   duration: number;
-  bookmarked: boolean;
-};
+  author: string;
+}
 
 interface CreateCompanion {
   name: string;

@@ -3,7 +3,8 @@ import CompanionCard from "@/components/CompanionCard"
 import { getSubjectColor } from "@/lib/utils"
 import SearchInput from "@/components/SearchInput"
 import SubjectFilter from "@/components/SubjectFilter"
-import { Sparkles, BookOpen } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
 
 interface SearchParams {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
@@ -14,60 +15,40 @@ const CompanionsLibrary = async ({ searchParams }: SearchParams) => {
   const subject = filters.subject ? filters.subject : ""
   const topic = filters.topic ? filters.topic : ""
 
-  const companions = await getAllCompanions({ subject, topic })
+  const companions = await getAllCompanions({ subject, topic, limit: 60 })
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-white via-[#EFBCD5]/5 to-[#F9DC5C]/5 p-6">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header Section */}
-        <section className="flex justify-between items-start gap-6 max-sm:flex-col max-sm:gap-4">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-xl flex items-center justify-center">
-                <BookOpen className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-[#403F4C] leading-tight">Companion Library</h1>
-                <p className="text-[#403F4C]/70 text-lg">Discover AI tutors for every subject</p>
-              </div>
-            </div>
+    <main className="min-h-screen bg-white p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-7xl space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div>
+            <h1 className="text-3xl font-bold text-ink sm:text-4xl">Companion library</h1>
+            <p className="mt-1 text-ink/75">
+              {companions.length === 1 ? "1 companion" : `${companions.length} companions`}
+            </p>
           </div>
 
-          <div className="flex gap-4 max-sm:w-full max-sm:flex-col">
+          <div className="flex w-full flex-wrap gap-3 sm:w-auto">
             <SearchInput />
             <SubjectFilter />
           </div>
-        </section>
-
-        {/* Results Count */}
-        <div className="flex items-center gap-2 text-[#403F4C]/70">
-          <Sparkles className="w-4 h-4" />
-          <span className="text-sm font-medium">{companions.length} companions available</span>
         </div>
 
         {/* Companions Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
-          {companions.map((companion, index) => (
-            <div
-              key={companion.id}
-              className="animate-in fade-in slide-in-from-bottom-4 duration-500 flex justify-center"
-              style={{ animationDelay: `${index * 100}ms` }}
-            >
-              <CompanionCard {...companion} color={getSubjectColor(companion.subject)} />
-            </div>
+        <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {companions.map((companion) => (
+            <CompanionCard key={companion.id} {...companion} color={getSubjectColor(companion.subject)} />
           ))}
         </section>
 
         {/* Empty State */}
         {companions.length === 0 && (
-          <div className="text-center py-16 space-y-4">
-            <div className="w-24 h-24 bg-gradient-to-r from-[#EFBCD5] to-[#F9DC5C] rounded-full flex items-center justify-center mx-auto">
-              <BookOpen className="w-12 h-12 text-white" />
-            </div>
-            <h3 className="text-2xl font-semibold text-[#403F4C]">No companions found</h3>
-            <p className="text-[#403F4C]/70 max-w-md mx-auto">
-              Try adjusting your search criteria or explore different subjects to find the perfect learning companion.
-            </p>
+          <div className="rounded-xl border border-dashed border-ink/20 px-6 py-16 text-center">
+            <h2 className="text-xl font-bold text-ink">No companions match</h2>
+            <p className="mt-1 mb-5 text-ink/75">Try a different word or subject, or build the one you need.</p>
+            <Button asChild className="bg-coral font-semibold text-white hover:bg-coral-dark">
+              <Link href="/companions/new">Build a companion</Link>
+            </Button>
           </div>
         )}
       </div>

@@ -3,19 +3,42 @@
 import {auth} from "@clerk/nextjs/server";
 import {createSupabaseClient} from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
+import { matchesAny } from "@/lib/search";
+import { companionSchema } from "@/lib/validation";
 
-export const createCompanion = async (formData: CreateCompanion) => {
+type CreateCompanionResult = { ok: true; id: string } | { ok: false; error: string };
+
+// Rows that link to a companion come back with the companion nested inside.
+// It is null if the companion has since been deleted.
+const toCompanions = (rows: { companions: unknown }[]): Companion[] =>
+    rows.flatMap(({ companions }) => companions ? [companions as Companion] : []);
+
+export const createCompanion = async (formData: CreateCompanion): Promise<CreateCompanionResult> => {
     const { userId: author } = await auth();
+    if(!author) return { ok: false, error: 'Please sign in to create a companion.' };
+
+    const parsed = companionSchema.safeParse(formData);
+    if(!parsed.success) {
+        return { ok: false, error: parsed.error.issues[0]?.message ?? 'Please check the form.' };
+    }
+
+    if(!(await newCompanionPermissions())) {
+        return { ok: false, error: "You've reached your plan's companion limit. Upgrade to create more." };
+    }
+
     const supabase = createSupabaseClient();
 
     const { data, error } = await supabase
         .from('companions')
-        .insert({...formData, author })
+        .insert({...parsed.data, author })
         .select();
 
-    if(error || !data) throw new Error(error?.message || 'Failed to create a companion');
+    if(error || !data?.[0]) {
+        console.error('Error creating companion:', error);
+        return { ok: false, error: "We couldn't create your companion. Please try again." };
+    }
 
-    return data[0];
+    return { ok: true, id: data[0].id };
 }
 
 export const getAllCompanions = async ({ limit = 10, page = 1, subject, topic }: GetAllCompanions) => {
@@ -23,14 +46,8 @@ export const getAllCompanions = async ({ limit = 10, page = 1, subject, topic }:
 
     let query = supabase.from('companions').select();
 
-    if(subject && topic) {
-        query = query.ilike('subject', `%${subject}%`)
-            .or(`topic.ilike.%${topic}%,name.ilike.%${topic}%`)
-    } else if(subject) {
-        query = query.ilike('subject', `%${subject}%`)
-    } else if(topic) {
-        query = query.or(`topic.ilike.%${topic}%,name.ilike.%${topic}%`)
-    }
+    if(subject) query = query.ilike('subject', `%${subject}%`);
+    if(topic) query = query.or(matchesAny(['topic', 'name'], String(topic)));
 
     query = query.range((page - 1) * limit, page * limit - 1);
 
@@ -38,10 +55,30 @@ export const getAllCompanions = async ({ limit = 10, page = 1, subject, topic }:
 
     if(error) throw new Error(error.message);
 
-    return companions;
+    const bookmarkedIds = await getBookmarkedIds(companions.map(({ id }) => id));
+
+    return companions.map((companion) => ({ ...companion, bookmarked: bookmarkedIds.has(companion.id) }));
 }
 
-export const getCompanion = async (id: string) => {
+// Which of these companions the signed-in user has bookmarked.
+const getBookmarkedIds = async (companionIds: string[]): Promise<Set<string>> => {
+    const { userId } = await auth();
+    if(!userId || companionIds.length === 0) return new Set();
+
+    const supabase = createSupabaseClient();
+    const { data, error } = await supabase
+        .from('bookmarks')
+        .select('companion_id')
+        .eq('user_id', userId)
+        .in('companion_id', companionIds);
+
+    // The library is still useful without its bookmark icons.
+    if(error) console.error('Error loading bookmarks:', error);
+
+    return new Set(data?.map(({ companion_id }) => companion_id));
+}
+
+export const getCompanion = async (id: string): Promise<Companion | undefined> => {
     const supabase = createSupabaseClient();
 
     const { data, error } = await supabase
@@ -49,13 +86,15 @@ export const getCompanion = async (id: string) => {
         .select()
         .eq('id', id);
 
-    if(error) return console.log(error);
+    if(error) console.error('Error loading companion:', error);
 
-    return data[0];
+    return data?.[0];
 }
 
 export const addToSessionHistory = async (companionId: string) => {
     const { userId } = await auth();
+    if(!userId) return;
+
     const supabase = createSupabaseClient();
     const { data, error } = await supabase.from('session_history')
         .insert({
@@ -68,20 +107,10 @@ export const addToSessionHistory = async (companionId: string) => {
     return data;
 }
 
-export const getRecentSessions = async (limit = 10) => {
-    const supabase = createSupabaseClient();
-    const { data, error } = await supabase
-        .from('session_history')
-        .select(`companions:companion_id (*)`)
-        .order('created_at', { ascending: false })
-        .limit(limit)
+export const getUserSessions = async (limit = 10): Promise<Companion[]> => {
+    const { userId } = await auth();
+    if(!userId) return [];
 
-    if(error) throw new Error(error.message);
-
-    return data.map(({ companions }) => companions);
-}
-
-export const getUserSessions = async (userId: string, limit = 10) => {
     const supabase = createSupabaseClient();
     const { data, error } = await supabase
         .from('session_history')
@@ -92,10 +121,13 @@ export const getUserSessions = async (userId: string, limit = 10) => {
 
     if(error) throw new Error(error.message);
 
-    return data.map(({ companions }) => companions);
+    return toCompanions(data);
 }
 
-export const getUserCompanions = async (userId: string) => {
+export const getUserCompanions = async (): Promise<Companion[]> => {
+    const { userId } = await auth();
+    if(!userId) return [];
+
     const supabase = createSupabaseClient();
     const { data, error } = await supabase
         .from('companions')
@@ -109,6 +141,8 @@ export const getUserCompanions = async (userId: string) => {
 
 export const newCompanionPermissions = async () => {
     const { userId, has } = await auth();
+    if(!userId) return false;
+
     const supabase = createSupabaseClient();
 
     let limit = 0;
@@ -121,7 +155,7 @@ export const newCompanionPermissions = async () => {
         limit = 10;
     }
 
-    const { data, error, count } = await supabase
+    const { error, count } = await supabase
         .from('companions')
         .select('id', { count: 'exact' })
         .eq('author', userId)
@@ -141,6 +175,8 @@ export const newCompanionPermissions = async () => {
 export const addBookmark = async (companionId: string, path: string) => {
   const { userId } = await auth();
   if (!userId) return;
+  if ((await getBookmarkedIds([companionId])).has(companionId)) return;
+
   const supabase = createSupabaseClient();
   const { data, error } = await supabase.from("bookmarks").insert({
     companion_id: companionId,
@@ -172,7 +208,9 @@ export const removeBookmark = async (companionId: string, path: string) => {
 };
 
 // It's almost the same as getUserCompanions, but it's for the bookmarked companions
-export const getBookmarkedCompanions = async (userId: string) => {
+export const getBookmarkedCompanions = async (): Promise<Companion[]> => {
+  const { userId } = await auth();
+  if (!userId) return [];
   const supabase = createSupabaseClient();
   const { data, error } = await supabase
     .from("bookmarks")
@@ -182,5 +220,5 @@ export const getBookmarkedCompanions = async (userId: string) => {
     throw new Error(error.message);
   }
   // We don't need the bookmarks data, so we return only the companions
-  return data.map(({ companions }) => companions);
+  return toCompanions(data);
 };

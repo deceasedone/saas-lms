@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { subjectsColors, voices } from "@/constants";
+import { VOICE_MODEL } from "@/constants/ai-models";
+import { sessionLimitSeconds } from "@/lib/session";
 import { CreateAssistantDTO } from "@vapi-ai/web/dist/api";
 
 export function cn(...inputs: ClassValue[]) {
@@ -11,13 +13,18 @@ export const getSubjectColor = (subject: string) => {
   return subjectsColors[subject as keyof typeof subjectsColors];
 };
 
-export const configureAssistant = (voice: string, style: string) => {
-  const voiceId = voices[voice as keyof typeof voices][
+export const configureAssistant = (
+  voice: string,
+  style: string,
+  minutes: unknown,
+) => {
+  const voiceId = voices[voice as keyof typeof voices]?.[
           style as keyof (typeof voices)[keyof typeof voices]
           ] || "sarah";
 
   const vapiAssistant: CreateAssistantDTO = {
     name: "Companion",
+    maxDurationSeconds: sessionLimitSeconds(minutes),
     firstMessage:
         "Hello, let's start the session. Today we'll be talking about {{topic}}.",
     transcriber: {
@@ -36,7 +43,9 @@ export const configureAssistant = (voice: string, style: string) => {
     },
     model: {
       provider: "openai",
-      model: "gpt-4",
+      model: VOICE_MODEL,
+      // Thinking before each reply would leave long silences in the call.
+      reasoningEffort: "none",
       messages: [
         {
           role: "system",

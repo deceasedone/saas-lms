@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { FileText, BookOpen, HelpCircle, Loader2, CheckCircle } from "lucide-react"
 import { generateNotesFromTranscript, generateQuizFromTranscript } from "@/lib/actions/ai.actions"
+import { formatTranscript } from "@/lib/session"
+import type { QuizQuestion } from "@/lib/quiz"
 import NotesModal from "@/components/NotesModal"
 import QuizModal from "@/components/QuizModal"
 
@@ -19,19 +21,26 @@ const PostSessionActions = ({ messages, subject, topic }: PostSessionActionsProp
   const [isGeneratingNotes, setIsGeneratingNotes] = useState(false)
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false)
   const [notes, setNotes] = useState<string | null>(null)
-  const [quiz, setQuiz] = useState<any[] | null>(null)
+  const [quiz, setQuiz] = useState<QuizQuestion[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [showNotesModal, setShowNotesModal] = useState(false)
   const [showQuizModal, setShowQuizModal] = useState(false)
 
   const handleGenerateNotes = async () => {
     setIsGeneratingNotes(true)
+    setError(null)
     try {
-      const transcript = messages.map((msg) => `${msg.role}: ${msg.content}`).join("\n")
-      const generatedNotes = await generateNotesFromTranscript(transcript, subject, topic)
-      setNotes(generatedNotes)
+      const transcript = formatTranscript(messages)
+      const result = await generateNotesFromTranscript(transcript, subject, topic)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      setNotes(result.notes)
       setShowNotesModal(true)
     } catch (error) {
       console.error("Error generating notes:", error)
+      setError("We couldn't create your notes. Please try again.")
     } finally {
       setIsGeneratingNotes(false)
     }
@@ -39,13 +48,19 @@ const PostSessionActions = ({ messages, subject, topic }: PostSessionActionsProp
 
   const handleGenerateQuiz = async () => {
     setIsGeneratingQuiz(true)
+    setError(null)
     try {
-      const transcript = messages.map((msg) => `${msg.role}: ${msg.content}`).join("\n")
-      const generatedQuiz = await generateQuizFromTranscript(transcript, subject, topic)
-      setQuiz(generatedQuiz)
+      const transcript = formatTranscript(messages)
+      const result = await generateQuizFromTranscript(transcript, subject, topic)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      setQuiz(result.quiz)
       setShowQuizModal(true)
     } catch (error) {
       console.error("Error generating quiz:", error)
+      setError("We couldn't create your quiz. Please try again.")
     } finally {
       setIsGeneratingQuiz(false)
     }
@@ -53,40 +68,40 @@ const PostSessionActions = ({ messages, subject, topic }: PostSessionActionsProp
 
   return (
     <>
-      <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-sm">
-        <CardContent className="p-8">
+      <Card className="border-ink/10 py-0 shadow-sm">
+        <CardContent className="p-5 sm:p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 shrink-0 bg-coral rounded-lg flex items-center justify-center">
               <CheckCircle className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-semibold text-[#403F4C]">Session Complete</h3>
-              <p className="text-[#403F4C]/70">Enhance your learning with these tools</p>
+              <h3 className="text-xl font-semibold text-ink">Review your lesson</h3>
+              <p className="text-ink/75">Turn this conversation into notes or a quiz.</p>
             </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
             {/* Notes Card */}
-            <Card className="border border-[#EFBCD5]/30 bg-gradient-to-br from-[#EFBCD5]/10 to-[#F9DC5C]/10 hover:shadow-lg transition-shadow duration-300">
+            <Card className="border-ink/10 py-0 shadow-none">
               <CardContent className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-r from-[#3185FC] to-[#EFBCD5] rounded-lg flex items-center justify-center">
+                    <div className="w-10 h-10 shrink-0 bg-ocean rounded-lg flex items-center justify-center">
                       <FileText className="w-5 h-5 text-white" />
                     </div>
-                    <h4 className="text-lg font-semibold text-[#403F4C]">Session Notes</h4>
+                    <h4 className="text-lg font-semibold text-ink">Session Notes</h4>
                   </div>
-                  <Badge className="bg-[#3185FC] text-white border-0">AI-Generated</Badge>
+                  <Badge className="bg-ocean text-white border-0">AI-Generated</Badge>
                 </div>
 
-                <p className="text-[#403F4C]/70">
+                <p className="text-ink/75">
                   Transform your conversation into structured notes for easy review and reference.
                 </p>
 
                 <Button
                   onClick={handleGenerateNotes}
                   disabled={isGeneratingNotes || messages.length === 0}
-                  className="w-full bg-gradient-to-r from-[#3185FC] to-[#EFBCD5] hover:from-[#3185FC]/90 hover:to-[#EFBCD5]/90 text-white font-semibold"
+                  className="w-full bg-ocean hover:bg-ocean-dark text-white font-semibold"
                 >
                   {isGeneratingNotes ? (
                     <>
@@ -104,26 +119,26 @@ const PostSessionActions = ({ messages, subject, topic }: PostSessionActionsProp
             </Card>
 
             {/* Quiz Card */}
-            <Card className="border border-[#EFBCD5]/30 bg-gradient-to-br from-[#F9DC5C]/10 to-[#E84855]/10 hover:shadow-lg transition-shadow duration-300">
+            <Card className="border-ink/10 py-0 shadow-none">
               <CardContent className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-r from-[#E84855] to-[#F9DC5C] rounded-lg flex items-center justify-center">
+                    <div className="w-10 h-10 shrink-0 bg-coral rounded-lg flex items-center justify-center">
                       <HelpCircle className="w-5 h-5 text-white" />
                     </div>
-                    <h4 className="text-lg font-semibold text-[#403F4C]">Practice Quiz</h4>
+                    <h4 className="text-lg font-semibold text-ink">Practice Quiz</h4>
                   </div>
-                  <Badge className="bg-[#E84855] text-white border-0">10 Questions</Badge>
+                  <Badge className="bg-coral text-white border-0">Up to 10 questions</Badge>
                 </div>
 
-                <p className="text-[#403F4C]/70">
+                <p className="text-ink/75">
                   Test your understanding with a personalized quiz based on your learning session.
                 </p>
 
                 <Button
                   onClick={handleGenerateQuiz}
                   disabled={isGeneratingQuiz || messages.length === 0}
-                  className="w-full bg-gradient-to-r from-[#E84855] to-[#F9DC5C] hover:from-[#E84855]/90 hover:to-[#F9DC5C]/90 text-white font-semibold"
+                  className="w-full bg-coral hover:bg-coral-dark text-white font-semibold"
                 >
                   {isGeneratingQuiz ? (
                     <>
@@ -140,6 +155,12 @@ const PostSessionActions = ({ messages, subject, topic }: PostSessionActionsProp
               </CardContent>
             </Card>
           </div>
+
+          {error && (
+            <p role="alert" className="mt-6 text-center font-medium text-coral">
+              {error}
+            </p>
+          )}
         </CardContent>
       </Card>
 
